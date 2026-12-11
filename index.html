@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pull to refresh</title>
+  <link rel="stylesheet" href="pull-to-refresh.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { background: #fff; }
+    .hpr-root { position: fixed; inset: 0; }
+    .hpr-fade { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .hpr-fade.on { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="hpr-root" data-ptr data-phase="idle">
+    <div class="hpr-shade" aria-hidden="true"></div>
+    <div class="hpr-move">
+      <div class="hpr-scroll">
+        <div class="hpr-content"></div>
+      </div>
+    </div>
+    <div class="hpr-origin" aria-hidden="true"></div>
+  </div>
+  <div class="hpr-fade" id="fade" aria-hidden="true"></div>
+  <script src="pull-to-refresh.js"></script>
+  <script>
+    PullToRefresh.create(document.querySelector('[data-ptr]'), {
+      onRefresh: function () {
+        return new Promise(function (done) {
+          // Fade to white over the last part of the return, then reload while the page is blank.
+          setTimeout(function () { document.getElementById('fade').classList.add('on'); }, 300);
+          setTimeout(function () { window.location.reload(); }, 520);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

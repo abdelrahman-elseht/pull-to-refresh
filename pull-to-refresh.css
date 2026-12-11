@@ -1,0 +1,116 @@
+/* Pull to refresh, hand-free. Motion values copied from the HandPullRefresh source (21st.dev bundle),
+   with the hand's rules removed. The page content is never scaled or restyled: only the whole
+   page moves (translate). The fold (crease lines and pinch glow) follows the pull through
+   --hpr-tension and fades when the page returns.
+   Owns: pull and return motion, the shade and the crease shading.
+   Does not own: page content, or the demo in index.html. */
+
+.hpr-root {
+  --hpr-gap: 0px;
+  --hpr-tension: 0;
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: oklch(97% 0 0);
+  color: oklch(14.5% 0 0);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hpr-ink { color: oklch(14.5% 0 0); }
+.hpr-paper { color: oklch(100% 0 0); }
+
+.hpr-move,
+.hpr-origin { will-change: transform; }
+
+.hpr-move {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  transform: translateY(var(--hpr-gap));
+}
+
+.hpr-scroll {
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hpr-content { min-height: 100%; }
+
+.hpr-origin {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  pointer-events: none;
+  transform: translate(-50%, calc(var(--hpr-gap) * .8 - 65px));
+}
+
+/* Settling back after a pull: the source's release curve. The small dip before the snap is part of it. */
+.hpr-root:not([data-phase="pull"]) :is(.hpr-move, .hpr-origin) {
+  transition: transform .5s cubic-bezier(.22, 1.25, .36, 1);
+}
+.hpr-root[data-phase="yank"] :is(.hpr-move, .hpr-origin) {
+  transition: transform .46s cubic-bezier(.6, -.38, .3, 1);
+}
+.hpr-root[data-phase="pull"] { cursor: grabbing; }
+
+.hpr-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 112px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, currentColor 9%, transparent), transparent);
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.hpr-root:not([data-phase="idle"]) .hpr-shade { opacity: 1; }
+/* Shade fades with the return instead of staying until the reload. */
+.hpr-root[data-phase="yank"] .hpr-shade { opacity: 0; transition: opacity .46s cubic-bezier(.6, -.38, .3, 1); }
+
+/* Fold: visible from the first pull, grows with the pull, fades as the page returns. */
+.hpr-creases {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 70%);
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.hpr-root[data-phase="pull"] .hpr-creases { opacity: var(--hpr-tension); transition: none; }
+.hpr-root[data-phase="yank"] .hpr-creases { opacity: 0; transition: opacity .5s cubic-bezier(.7, 0, .9, .4); }
+
+/* Each crease draws in with a small lag (--k), so the fold gathers from the centre outwards. */
+.hpr-crease {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, (var(--hpr-tension) - var(--k)) * 1.5, 1));
+  transition: stroke-dashoffset .2s ease;
+}
+.hpr-root[data-phase="pull"] .hpr-crease { transition: none; }
+
+.hpr-pinch {
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.hpr-root[data-phase="pull"] .hpr-pinch {
+  opacity: var(--hpr-tension);
+  transition: none;
+}
+
+/* Notch: past the threshold the page gives a little and springs back onto it. */
+.hpr-root[data-phase="pull"][data-detent] :is(.hpr-move, .hpr-origin) {
+  transition: transform .18s cubic-bezier(.22, 1.25, .36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hpr-root *, .hpr-root *::before { transition-duration: .01ms !important; }
+}
